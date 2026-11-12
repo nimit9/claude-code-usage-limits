@@ -101,7 +101,13 @@ function readToken(options) {
     const parsed = parseCredentials(raw);
     if (!parsed) return { token: null, reason: 'unreadable' };
     if (!parsed.token) return { token: null, reason: 'no_credentials' };
-    return { token: parsed.token, expiresAt: parsed.expiresAt, source: 'file' };
+    const fromFile = { token: parsed.token, expiresAt: parsed.expiresAt, source: 'file' };
+    // A stale file left by another install must not shadow the keychain login Claude Code keeps renewing on macOS
+    // (12 Nov 2026: a file from 9 Nov held an expired token, so every refresh said "expired" for days).
+    const expired = Number.isFinite(parsed.expiresAt) && parsed.expiresAt < (Number.isFinite(opts.now) ? opts.now : Date.now());
+    if (!expired || platform !== 'darwin' || (opts.file && !opts.exec)) return fromFile; // an injected file alone (tests) never reaches the real keychain
+    const k = readToken({ ...opts, file: '/nonexistent/.credentials.json' });
+    return k.token ? k : fromFile;
   }
 
   if (platform === 'darwin') {

@@ -415,3 +415,15 @@ test('an expired login is not sent; the panel waits for Claude Code to renew it'
       await stub.close();
     }
   }));
+
+test('on macOS an expired file login falls back to the fresh keychain login', () => {
+  const dir = tempDir();
+  const file = path.join(dir, '.credentials.json');
+  fs.writeFileSync(file, JSON.stringify({ claudeAiOauth: { accessToken: 'old', expiresAt: NOW - 1000 } }));
+  const exec = () => JSON.stringify({ claudeAiOauth: { accessToken: 'fresh', expiresAt: NOW + 3600000 } });
+  const found = live.readToken({ file, platform: 'darwin', exec, now: NOW });
+  assert.strictEqual(found.token, 'fresh');
+  assert.strictEqual(found.source, 'keychain');
+  const linux = live.readToken({ file, platform: 'linux', exec, now: NOW });
+  assert.strictEqual(linux.token, 'old');
+});
