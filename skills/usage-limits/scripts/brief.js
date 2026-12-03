@@ -1828,7 +1828,23 @@ if (require.main === module) {
         (process.argv.includes('--host') && process.argv[process.argv.indexOf('--host') + 1] === 'gemini') ||
         process.argv.includes('--gemini-hook')
       );
-      const text = sayOnce(input && input.session_id, await run(Date.now(), input), Date.now());
+      const said = sayOnce(input && input.session_id, await run(Date.now(), input), Date.now());
+      // Outside sayOnce: the verdict is about this prompt, so it is never a repeat.
+      let guard = null;
+      try {
+        const sid = input && input.session_id;
+        const entry = sid ? tally.readState()[sid] : null;
+        guard = await require('./continue.js').verdict({
+          prompt: input && input.prompt,
+          transcriptPath: input && input.transcript_path,
+          context: entry && entry.context,
+          cost: entry && entry.cost,
+          lastReplyCost: entry && entry.lastReply && entry.lastReply.cost,
+        });
+      } catch (err) {
+        guard = null;
+      }
+      const text = [said, guard].filter(Boolean).join(' ');
       return { text, isGeminiHook };
     })
     .then(
