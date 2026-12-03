@@ -440,7 +440,10 @@ function pacingMatters(window, now) {
 function pressure(window, now, config, turnsLeft) {
   if (!window || window.percentUsed === null || window.stale) return 'unknown';
   if (window.verdict === 'exhausted' || window.percentUsed >= 100) return 'gone';
-  if (window.verdict === 'runs-out') return 'tight';
+  // A 'runs-out' projection alone is not pressure: it extrapolates the pace of
+  // whatever is running right now, and a burst of parallel sessions made it
+  // say "nearly gone" at 59% with days of headroom left. Pressure comes from
+  // the real signals below: a short runway, a high percentage, few turns.
 
   // How long the budget lasts at the pace it is actually being spent at. This
   // is the only figure here that answers "am I about to be cut off", and it was
@@ -1043,10 +1046,10 @@ function briefText(input) {
     // The context is re-sent on every call, so past a point it is the cost of
     // the session. One clause, once it is large; no advice while it is not.
     sentences.push(
-      'Context about ' + usage.formatTokens(parts.context) + ' tokens' +
-        (parts.context >= LARGE_CONTEXT_TOKENS
-          ? '; each turn re-reads that, so a fresh session or /compact at the next clean boundary cuts per-turn cost.'
-          : '.')
+      // Size only. Advice to open a fresh session reached the owner through
+      // Claude after two or three turns of a resumed session; /compact and
+      // autoCompactWindow already handle size, so the brief just reports it.
+      'Context about ' + usage.formatTokens(parts.context) + ' tokens.'
     );
   }
   // Said once, on a session's first prompt, because the previous session's

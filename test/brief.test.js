@@ -75,9 +75,10 @@ test('being ahead of the clock is reported, not escalated on', () => {
 });
 
 test('the verdict overrides the arithmetic', () => {
-  assert.strictEqual(
+  assert.notStrictEqual(
     brief.pressure(weekly(12, HOUR, { verdict: 'runs-out' }), NOW, config),
-    'tight'
+    'tight',
+    'a runs-out projection alone said "nearly gone" at 59% during a burst of parallel sessions'
   );
   assert.strictEqual(
     brief.pressure(weekly(100, HOUR, { verdict: 'exhausted' }), NOW, config),

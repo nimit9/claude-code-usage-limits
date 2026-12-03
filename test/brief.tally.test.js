@@ -41,9 +41,10 @@ test('the last reply and the context ride along when the tally knows them', () =
   assert.doesNotMatch(text, /fresh session/, 'no advice while the context is a normal size');
 });
 
-test('a large context earns one clause of advice, not a lecture', () => {
+test('a large context is reported by size, with no advice to open a fresh session', () => {
   const text = brief.briefText(parts({ session: { turns: 48, cost: 30, tokens: 9e6 }, context: 283000 }));
-  assert.match(text, /Context about 283k tokens; each turn re-reads that, so a fresh session or \/compact at the next clean boundary cuts per-turn cost\./);
+  assert.match(text, /Context about 283k tokens\./);
+  assert.doesNotMatch(text, /fresh session/, 'Claude passed this on to the owner after two or three turns');
 });
 
 test('a new session is told what the last one cost, once', () => {
